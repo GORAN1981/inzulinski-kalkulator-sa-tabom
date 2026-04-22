@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="theme-color" content="#1d4ed8"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Insulin"/>
+<title>Kalkulator inzulina – Dominik</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#eff6ff;min-height:100vh;color:#1e293b;padding-bottom:80px;}
+/* TAB BAR */
+.tabbar{position:fixed;bottom:0;left:0;right:0;background:#1d4ed8;display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom);}
+.tab{flex:1;padding:10px 4px 12px;border:none;background:none;color:rgba(255,255,255,.6);font-size:.7rem;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.tab.active{color:#fff;}
+.tab-icon{font-size:1.3rem;}
+.tab-label{font-size:.6rem;font-weight:700;}
+/* SADRŽAJ */
+.page{display:none;max-width:480px;margin:0 auto;padding:12px 12px 20px;}
+.page.active{display:block;}
+/* KARTICA */
+.card{background:#fff;border-radius:20px;box-shadow:0 2px 12px rgba(0,0,0,.07);padding:16px;margin-bottom:12px;}
+.card-title{font-size:.95rem;font-weight:800;color:#1e293b;margin-bottom:10px;}
+.lbl{font-size:.68rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+/* OBROCI */
+.obrok-row{display:flex;gap:6px;}
+.obrok-btn{flex:1;padding:10px 4px;border:none;border-radius:12px;font-size:.75rem;font-weight:700;cursor:pointer;background:#f1f5f9;color:#64748b;transition:.15s;}
+.obrok-btn.active{background:#2563eb;color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.3);}
+.uio-note{text-align:center;font-size:.68rem;color:#94a3b8;margin-top:6px;}
+/* GUK */
+.guk-wrap{display:flex;align-items:center;gap:10px;}
+.guk-input{flex:1;border:2px solid #e2e8f0;border-radius:14px;padding:12px;font-size:1.6rem;font-weight:800;text-align:center;outline:none;transition:.2s;}
+.guk-input:focus{border-color:#60a5fa;}
+.guk-badge{text-align:right;min-width:90px;}
+.guk-val{font-size:1.1rem;font-weight:800;}
+.guk-lbl{font-size:.7rem;font-weight:700;}
+/* PRETRAGA */
+.search-wrap{position:relative;margin-bottom:8px;}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#94a3b8;}
+.search-inp{width:100%;border:2px solid #e2e8f0;border-radius:14px;padding:9px 34px 9px 32px;font-size:.85rem;outline:none;}
+.search-inp:focus{border-color:#93c5fd;}
+.sclear{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:1.1rem;color:#94a3b8;cursor:pointer;display:none;}
+/* KATEGORIJE */
+.kat-scroll{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px;scrollbar-width:none;}
+.kat-scroll::-webkit-scrollbar{display:none;}
+.kat-btn{padding:4px 12px;border:none;border-radius:10px;font-size:.7rem;font-weight:700;cursor:pointer;background:#f1f5f9;color:#64748b;white-space:nowrap;flex-shrink:0;}
+.kat-btn.active{background:#3b82f6;color:#fff;}
+/* NAMIRNICE */
+.nam-grid{display:flex;flex-wrap:wrap;gap:4px;max-height:145px;overflow-y:auto;margin-bottom:10px;}
+.nam-btn{padding:5px 10px;border:2px solid #e2e8f0;border-radius:10px;font-size:.7rem;background:#f8fafc;color:#374151;cursor:pointer;}
+.nam-btn.active{background:#22c55e;border-color:#22c55e;color:#fff;font-weight:700;}
+.no-res{font-size:.75rem;color:#94a3b8;font-style:italic;padding:4px;}
+/* KOLIČINA */
+.kol-wrap{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px;}
+.kol-inner{flex:1;}
+.kol-info{font-size:.7rem;color:#64748b;margin-bottom:4px;}
+.kol-inp{width:100%;border:2px solid #e2e8f0;border-radius:12px;padding:9px 12px;font-size:.95rem;outline:none;}
+.kol-inp:focus{border-color:#86efac;}
+.kol-prev{font-size:.7rem;color:#16a34a;font-weight:700;margin-top:3px;}
+/* GUMBI */
+.add-btn{background:#22c55e;color:#fff;border:none;border-radius:12px;padding:10px 16px;font-size:.82rem;font-weight:800;cursor:pointer;white-space:nowrap;}
+.save-btn{width:100%;background:#2563eb;color:#fff;border:none;border-radius:16px;padding:14px;font-size:.95rem;font-weight:800;cursor:pointer;margin-bottom:10px;}
+.save-btn:active{opacity:.85;}
+.del-btn{background:none;border:none;font-size:1.4rem;color:#fca5a5;cursor:pointer;padding:0 0 0 8px;}
+.calc-btn{width:100%;padding:16px;border:none;border-radius:20px;font-size:1.1rem;font-weight:800;color:#fff;background:#2563eb;box-shadow:0 4px 14px rgba(37,99,235,.3);cursor:pointer;margin-bottom:14px;}
+.calc-btn:disabled{background:#cbd5e1;box-shadow:none;cursor:not-allowed;}
+.clear-btn{width:100%;background:none;border:none;color:#94a3b8;font-size:.75rem;font-weight:600;cursor:pointer;padding:8px;margin-top:4px;}
+/* STAVKE */
+.stavka{display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border-radius:12px;padding:8px 12px;margin-bottom:4px;}
+.stavka-ime{font-size:.82rem;font-weight:600;}
+.stavka-uh{font-size:.7rem;color:#94a3b8;}
+.ukupno-row{display:flex;justify-content:space-between;padding-top:8px;border-top:2px solid #f1f5f9;margin-top:4px;}
+.ukupno-lbl{font-size:.85rem;font-weight:700;color:#64748b;}
+.ukupno-val{font-size:.85rem;font-weight:800;color:#1d4ed8;}
+/* REZULTAT */
+.result-card{background:#1d4ed8;border-radius:20px;padding:20px;margin-bottom:12px;}
+.result-title{text-align:center;font-size:.68rem;font-weight:700;color:#93c5fd;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;}
+.result-big{text-align:center;margin-bottom:14px;}
+.result-num{font-size:5rem;font-weight:900;color:#fff;line-height:1;}
+.result-unit{font-size:1.2rem;font-weight:700;color:#bfdbfe;margin-left:4px;}
+.result-detail{background:#1e40af;border-radius:14px;padding:12px;}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;}
+.detail-row+.detail-row{border-top:1px solid #2563eb;}
+.detail-lbl{font-size:.75rem;color:#93c5fd;flex:1;}
+.detail-val{font-size:.85rem;font-weight:800;color:#fff;}
+.warn-box{background:#fef08a;color:#713f12;border-radius:12px;padding:10px;text-align:center;font-size:.78rem;font-weight:700;margin-top:10px;}
+.ok-box{background:#22c55e;color:#fff;border-radius:12px;padding:10px;text-align:center;font-size:.78rem;font-weight:700;margin-top:10px;}
+.result-note{text-align:center;font-size:.65rem;color:#93c5fd;margin-top:10px;}
+/* BARKOD */
+.bc-btn{font-size:.7rem;background:#e0f2fe;color:#0369a1;font-weight:700;padding:5px 10px;border:none;border-radius:10px;cursor:pointer;}
+.bc-panel{background:#f0f9ff;border:2px solid #bae6fd;border-radius:14px;padding:12px;margin-bottom:10px;}
+.bc-video-wrap{position:relative;border-radius:10px;overflow:hidden;background:#111;min-height:180px;margin-bottom:8px;}
+#bc-video{width:100%;display:block;border-radius:10px;}
+.bc-line{position:absolute;top:50%;left:8%;width:84%;height:3px;background:rgba(239,68,68,.85);border-radius:2px;transform:translateY(-50%);display:none;box-shadow:0 0 8px rgba(239,68,68,.6);}
+.bc-placeholder{color:#94a3b8;font-size:.78rem;text-align:center;padding:30px 10px;}
+.bc-controls{display:flex;gap:6px;margin-bottom:8px;}
+.bc-snap-btn{flex:1;background:#f59e0b;color:#fff;border:none;border-radius:10px;padding:10px;font-size:.82rem;font-weight:800;cursor:pointer;}
+.bc-stop-btn{background:#e2e8f0;color:#64748b;border:none;border-radius:10px;padding:10px 14px;font-size:.82rem;font-weight:700;cursor:pointer;}
+.bc-status{font-size:.72rem;color:#0369a1;font-style:italic;margin-bottom:6px;}
+.bc-result-box{background:#fff;border-radius:10px;padding:10px;margin-top:6px;}
+.bc-naziv{font-size:.82rem;font-weight:800;color:#0369a1;margin-bottom:6px;}
+.bc-uh-box{background:#dbeafe;border-radius:8px;padding:8px;margin-bottom:6px;}
+.bc-uh-lbl{font-size:.65rem;color:#1e40af;font-weight:700;}
+.bc-uh-val{font-size:1.4rem;font-weight:900;color:#1d4ed8;}
+.manual-row{display:flex;gap:6px;margin-top:6px;}
+.manual-inp{flex:1;border:2px solid #bae6fd;border-radius:10px;padding:8px 10px;font-size:.9rem;font-weight:700;outline:none;}
+.manual-btn{background:#0369a1;color:#fff;border:none;border-radius:10px;padding:8px 14px;font-size:.8rem;font-weight:800;cursor:pointer;}
+/* POSTAVKE */
+.param-lbl{font-size:.75rem;font-weight:600;color:#64748b;margin-bottom:5px;margin-top:10px;}
+.param-inp{width:100%;border:2px solid #e2e8f0;border-radius:12px;padding:12px;font-size:1.3rem;font-weight:700;color:#1e293b;outline:none;margin-bottom:3px;}
+.param-inp:focus{border-color:#60a5fa;}
+.param-hint{font-size:.68rem;color:#94a3b8;margin-bottom:4px;}
+.formula-box{background:#f0f9ff;border-radius:10px;padding:10px;margin-top:8px;text-align:center;}
+.formula-txt{font-size:.78rem;color:#0369a1;font-weight:700;}
+.info-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;}
+.info-key{font-size:.82rem;color:#64748b;}
+.info-val{font-size:.82rem;font-weight:700;color:#1e293b;}
+/* VLASTITE NAMIRNICE */
+.own-card{background:#fff;border-radius:14px;padding:12px;margin-bottom:8px;display:flex;align-items:center;box-shadow:0 1px 6px rgba(0,0,0,.06);}
+.own-ime{font-size:.88rem;font-weight:700;color:#1e293b;}
+.own-kat{font-size:.7rem;color:#64748b;margin-top:2px;}
+.v-input{width:100%;border:2px solid #ddd6fe;border-radius:10px;padding:9px 10px;font-size:.85rem;outline:none;margin-bottom:7px;background:#fff;}
+.v-input:focus{border-color:#a78bfa;}
+.tip-row{display:flex;gap:4px;margin-bottom:8px;}
+.tip-btn{flex:1;padding:7px;border:2px solid #ddd6fe;border-radius:10px;font-size:.68rem;font-weight:700;background:#fff;color:#7c3aed;cursor:pointer;}
+.tip-btn.active{background:#7c3aed;color:#fff;border-color:#7c3aed;}
+.v-row2{display:flex;gap:6px;}
+.v-note{font-size:.68rem;color:#a78bfa;margin-bottom:6px;}
+.v-save{width:100%;background:#7c3aed;color:#fff;border:none;border-radius:12px;padding:12px;font-size:.9rem;font-weight:800;cursor:pointer;}
+.hdr-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.plus-btn{font-size:.72rem;background:#f3e8ff;color:#7c3aed;font-weight:700;padding:6px 12px;border:none;border-radius:10px;cursor:pointer;}
+.empty-state{text-align:center;padding:30px 10px;color:#94a3b8;font-size:.82rem;}
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:flex-end;}
+.modal-bg.open{display:flex;}
+.modal-box{background:#fff;border-radius:24px 24px 0 0;padding:20px;width:100%;max-height:90vh;overflow-y:auto;}
+.modal-title{font-size:1rem;font-weight:800;color:#7c3aed;margin-bottom:14px;}
+.modal-close{float:right;background:none;border:none;font-size:1.4rem;color:#94a3b8;cursor:pointer;}
+/* TOAST */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#22c55e;color:#fff;padding:10px 22px;border-radius:14px;font-weight:800;font-size:.85rem;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,.2);opacity:0;transition:opacity .3s;pointer-events:none;}
+.toast.show{opacity:1;}
+/* MISC */
+.page-title{text-align:center;font-size:1.15rem;font-weight:800;color:#1e40af;margin-bottom:4px;}
+.page-sub{text-align:center;font-size:.75rem;color:#93c5fd;margin-bottom:14px;}
+.emoji-hd{text-align:center;font-size:2rem;margin-bottom:4px;margin-top:4px;}
+select.v-input{appearance:none;}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ══ TAB: KALKULATOR ════════════════════════════════════════════════════ -->
+<div class="page active" id="page-kalkulator">
+  <div class="emoji-hd">💉</div>
+  <div class="page-title">Kalkulator inzulina</div>
+  <div class="page-sub">Dominik Arbanas · NovoRapid</div>
+
+  <!-- OBROK -->
+  <div class="card">
+    <div class="lbl">Obrok</div>
+    <div class="obrok-row">
+      <button class="obrok-btn" onclick="selectObrok('dorucak',this)">🌅 Doručak</button>
+      <button class="obrok-btn active" onclick="selectObrok('rucak',this)">☀️ Ručak</button>
+      <button class="obrok-btn" onclick="selectObrok('vecera',this)">🌙 Večera</button>
+    </div>
+    <div class="uio-note" id="uio-note">UIO = 15 g/jed</div>
+  </div>
+
+  <!-- GUK -->
+  <div class="card">
+    <div class="lbl">Trenutni GUK (mmol/L)</div>
+    <div class="guk-wrap">
+      <input class="guk-input" type="number" id="guk-inp" inputmode="decimal" step="0.1" min="0"
+        placeholder="npr. 8.5" oninput="updateGuk()"/>
+      <div class="guk-badge" id="guk-badge"></div>
+    </div>
+  </div>
+
+  <!-- NAMIRNICE -->
+  <div class="card">
+    <div class="hdr-row">
+      <div class="lbl" style="margin-bottom:0">Namirnice obroka</div>
+      <div style="display:flex;gap:6px;">
+        <button class="bc-btn" onclick="toggleBcPanel()">📦 Barkod</button>
+      </div>
+    </div>
+
+    <!-- BARKOD PANEL -->
+    <div id="bc-panel" style="display:none;">
+      <div class="bc-panel">
+        <div class="bc-video-wrap" id="bc-video-wrap">
+          <video id="bc-video" autoplay muted playsinline style="display:none;"></video>
+          <div class="bc-line" id="bc-line"></div>
+          <div class="bc-placeholder" id="bc-placeholder">📷 Pritisni "Pokreni kameru"</div>
+        </div>
+        <div class="bc-controls">
+          <button class="bc-snap-btn" id="bc-start-btn" onclick="startBcCamera()">📷 Pokreni kameru</button>
+          <button class="bc-stop-btn" onclick="stopBcPanel()">✕ Zatvori</button>
+        </div>
+        <div class="bc-status" id="bc-status"></div>
+        <div class="manual-row">
+          <input class="manual-inp" id="bc-manual-inp" type="text" inputmode="numeric" placeholder="Ili upiši broj barkoda..."/>
+          <button class="manual-btn" onclick="fetchBarcode(document.getElementById('bc-manual-inp').value)">Traži</button>
+        </div>
+        <div id="bc-result" style="display:none;" class="bc-result-box"></div>
+      </div>
+    </div>
+
+    <!-- PRETRAGA -->
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-inp" id="search-inp" placeholder="Pretraži namirnicu..." oninput="renderNamirnice()"/>
+      <button class="sclear" id="sclear" onclick="clearSearch()">×</button>
+    </div>
+
+    <!-- KATEGORIJE -->
+    <div class="kat-scroll" id="kat-scroll"></div>
+
+    <!-- GRID NAMIRNICA -->
+    <div class="nam-grid" id="nam-grid"></div>
+
+    <!-- UNOS KOLIČINE -->
+    <div id="kol-panel" style="display:none;">
+      <div class="kol-wrap">
+        <div class="kol-inner">
+          <div class="kol-info" id="kol-info"></div>
+          <input class="kol-inp" id="kol-inp" type="number" inputmode="decimal" min="0.5" step="1" oninput="updateKolPreview()"/>
+          <div class="kol-prev" id="kol-prev"></div>
+        </div>
+        <button class="add-btn" onclick="dodajStavku()">+ Dodaj</button>
+      </div>
+    </div>
+
+    <!-- STAVKE OBROKA -->
+    <div id="stavke-list"></div>
+    <div id="ukupno-row" style="display:none;" class="ukupno-row">
+      <span class="ukupno-lbl">Ukupno UH:</span>
+      <span class="ukupno-val" id="ukupno-val"></span>
+    </div>
+    <button class="clear-btn" id="clear-btn" style="display:none;" onclick="clearStavke()">🗑 Obriši sve stavke</button>
+  </div>
+
+  <button class="calc-btn" id="calc-btn" onclick="izracunaj()" disabled>Izračunaj dozu 💉</button>
+
+  <div id="result-panel" style="display:none;" class="result-card">
+    <div class="result-title">Preporučena doza NovoRapida</div>
+    <div class="result-big">
+      <span class="result-num" id="res-total">0</span>
+      <span class="result-unit">jed.</span>
+    </div>
+    <div class="result-detail">
+      <div class="detail-row">
+        <span class="detail-lbl" id="res-hrana-lbl">🍽️ Bolus za hranu</span>
+        <span class="detail-val" id="res-hrana-val">0 jed.</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-lbl" id="res-kor-lbl">⚡ Korekcija</span>
+        <span class="detail-val" id="res-kor-val">0 jed.</span>
+      </div>
+    </div>
+    <div id="res-warn" style="display:none;" class="warn-box">⚠️ GUK je nizak – najprije liječi hipoglikemiju, bez inzulina!</div>
+    <div id="res-ok" style="display:none;" class="ok-box">✅ Inzulin nije potreban za ovaj obrok/GUK.</div>
+    <div class="result-note">Uvijek konzultiraj liječnika za konačnu odluku.</div>
+  </div>
+</div>
+
+<!-- ══ TAB: POSTAVKE ══════════════════════════════════════════════════════ -->
+<div class="page" id="page-postavke">
+  <div class="emoji-hd">⚙️</div>
+  <div class="page-title">Parametri inzulina</div>
+  <div class="page-sub">Unesi vrijednosti prema uputama liječnika</div>
+
+  <div class="card">
+    <div class="card-title">🌅 Doručak</div>
+    <div class="param-lbl">UIO – koliko grama UH pokriva 1 jed. inzulina</div>
+    <input class="param-inp" id="p-uio-dorucak" type="number" inputmode="decimal" placeholder="npr. 7.5"/>
+    <div class="param-hint" id="h-uio-dorucak"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">☀️ Ručak</div>
+    <div class="param-lbl">UIO – koliko grama UH pokriva 1 jed. inzulina</div>
+    <input class="param-inp" id="p-uio-rucak" type="number" inputmode="decimal" placeholder="npr. 15"/>
+    <div class="param-hint" id="h-uio-rucak"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🌙 Večera</div>
+    <div class="param-lbl">UIO – koliko grama UH pokriva 1 jed. inzulina</div>
+    <input class="param-inp" id="p-uio-vecera" type="number" inputmode="decimal" placeholder="npr. 15"/>
+    <div class="param-hint" id="h-uio-vecera"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚡ Korekcija</div>
+    <div class="param-lbl">FIO – za koliko mmol/L 1 jed. inzulina snižava GUK</div>
+    <input class="param-inp" id="p-fio" type="number" inputmode="decimal" placeholder="npr. 5"/>
+    <div class="param-hint" id="h-fio"></div>
+    <div class="param-lbl" style="margin-top:10px;">Ciljni GUK (mmol/L)</div>
+    <input class="param-inp" id="p-ciljni" type="number" inputmode="decimal" placeholder="npr. 6"/>
+    <div class="param-hint" id="h-ciljni"></div>
+    <div class="formula-box" id="formula-box">
+      <div class="formula-txt">Korekcija = (GUK − ciljni) ÷ FIO</div>
+    </div>
+  </div>
+
+  <button class="save-btn" onclick="spremiParametre()">💾 Spremi parametre</button>
+
+  <div class="card" id="param-pregled">
+    <div class="card-title">ℹ️ Aktivni parametri</div>
+    <div id="param-info-list"></div>
+  </div>
+</div>
+
+<!-- ══ TAB: NAMIRNICE ════════════════════════════════════════════════════ -->
+<div class="page" id="page-namirnice">
+  <div class="emoji-hd">🥦</div>
+  <div class="page-title">Vlastite namirnice</div>
+  <div class="page-sub">Pamte se trajno na ovom uređaju</div>
+
+  <button class="save-btn" style="background:#7c3aed;" onclick="openModal()">＋ Dodaj novu namirnicu</button>
+
+  <div id="vlastite-list"></div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tabbar">
+  <button class="tab active" onclick="goTab('kalkulator',this)">
+    <span class="tab-icon">💉</span>
+    <span class="tab-label">Kalkulator</span>
+  </button>
+  <button class="tab" onclick="goTab('postavke',this)">
+    <span class="tab-icon">⚙️</span>
+    <span class="tab-label">Postavke</span>
+  </button>
+  <button class="tab" onclick="goTab('namirnice',this)">
+    <span class="tab-icon">🥦</span>
+    <span class="tab-label">Namirnice</span>
+  </button>
+</div>
+
+<!-- MODAL: Vlastita namirnica -->
+<div class="modal-bg" id="modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div class="modal-title">🥦 Nova namirnica</div>
+
+    <div class="param-lbl">Naziv namirnice</div>
+    <input class="v-input" id="v-ime" placeholder="npr. Rižin kruh bez glutena"/>
+
+    <div class="param-lbl">Kategorija</div>
+    <select class="v-input" id="v-kat"></select>
+    <input class="v-input" id="v-kat-custom" placeholder="ili upiši novu kategoriju..." style="margin-top:-4px;"/>
+
+    <div class="param-lbl">Način unosa</div>
+    <div class="tip-row">
+      <button class="tip-btn active" onclick="selectTip('gram',this)">Po gramima</button>
+      <button class="tip-btn" onclick="selectTip('komad',this)">Po komadu</button>
+      <button class="tip-btn" onclick="selectTip('kriska',this)">Po kriški</button>
+    </div>
+
+    <div id="v-gram-row" class="v-row2">
+      <input class="v-input" id="v-uh" type="number" inputmode="decimal" placeholder="UH (g)" style="margin-bottom:0;" oninput="updateVNote()"/>
+      <span style="font-weight:700;color:#64748b;align-self:center;">na</span>
+      <input class="v-input" id="v-gram" type="number" inputmode="decimal" placeholder="X grama" style="margin-bottom:0;" oninput="updateVNote()"/>
+    </div>
+    <div id="v-single-row" style="display:none;">
+      <input class="v-input" id="v-uh2" type="number" inputmode="decimal" placeholder="UH po komadu/kriški (g)"/>
+    </div>
+    <div class="v-note" id="v-note" style="margin-top:4px;"></div>
+
+    <button class="v-save" onclick="spremiVlastitu()">💾 Spremi namirnicu</button>
+  </div>
+</div>
+
+<script>
+// ── STORAGE ────────────────────────────────────────────────────────────────
+function lsGet(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch{return def;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+
+// ── PARAMETRI ──────────────────────────────────────────────────────────────
+let param = lsGet('insulin_param',{uioDorucak:7.5,uioRucak:15,uioVecera:15,fio:5,ciljni:6});
+
+function getUio(obrok){
+  if(obrok==='dorucak') return parseFloat(param.uioDorucak)||7.5;
+  if(obrok==='vecera')  return parseFloat(param.uioVecera)||15;
+  return parseFloat(param.uioRucak)||15;
+}
+
+function loadParamUI(){
+  document.getElementById('p-uio-dorucak').value = param.uioDorucak;
+  document.getElementById('p-uio-rucak').value   = param.uioRucak;
+  document.getElementById('p-uio-vecera').value  = param.uioVecera;
+  document.getElementById('p-fio').value         = param.fio;
+  document.getElementById('p-ciljni').value      = param.ciljni;
+  document.getElementById('h-uio-dorucak').textContent = `Aktivno: ${param.uioDorucak} g/jed`;
+  document.getElementById('h-uio-rucak').textContent   = `Aktivno: ${param.uioRucak} g/jed`;
+  document.getElementById('h-uio-vecera').textContent  = `Aktivno: ${param.uioVecera} g/jed`;
+  document.getElementById('h-fio').textContent         = `Aktivno: ${param.fio} mmol/L/jed`;
+  document.getElementById('h-ciljni').textContent      = `Aktivno: ${param.ciljni} mmol/L`;
+  document.getElementById('formula-box').querySelector('.formula-txt').textContent =
+    `Korekcija = (GUK − ${param.ciljni}) ÷ ${param.fio}`;
+  // Pregled
+  const list = document.getElementById('param-info-list');
+  list.innerHTML = [
+    ['🌅 Doručak UIO', `${param.uioDorucak} g UH / jed.`],
+    ['☀️ Ručak UIO',   `${param.uioRucak} g UH / jed.`],
+    ['🌙 Večera UIO',  `${param.uioVecera} g UH / jed.`],
+    ['⚡ FIO',          `${param.fio} mmol/L / jed.`],
+    ['🎯 Ciljni GUK',  `${param.ciljni} mmol/L`],
+  ].map(([k,v])=>`<div class="info-row"><span class="info-key">${k}</span><span class="info-val">${v}</span></div>`).join('');
+  updateUioNote();
+}
+
+function spremiParametre(){
+  param = {
+    uioDorucak: parseFloat(document.getElementById('p-uio-dorucak').value)||7.5,
+    uioRucak:   parseFloat(document.getElementById('p-uio-rucak').value)||15,
+    uioVecera:  parseFloat(document.getElementById('p-uio-vecera').value)||15,
+    fio:        parseFloat(document.getElementById('p-fio').value)||5,
+    ciljni:     parseFloat(document.getElementById('p-ciljni').value)||6,
+  };
+  lsSet('insulin_param', param);
+  loadParamUI();
+  toast('✅ Parametri spremljeni!');
+  setRezultat(null);
+}
+
+// ── NAMIRNICE ──────────────────────────────────────────────────────────────
+const NAM_DEFAULT = [
+  {ime:"Jabuka (srednja)",kat:"Voće",tip:"komad",uhKomad:15},
+  {ime:"Banana (srednja)",kat:"Voće",tip:"komad",uhKomad:22},
+  {ime:"Naranča (srednja)",kat:"Voće",tip:"komad",uhKomad:13},
+  {ime:"Mandarina (mala)",kat:"Voće",tip:"komad",uhKomad:7},
+  {ime:"Breskva (srednja)",kat:"Voće",tip:"komad",uhKomad:12},
+  {ime:"Kruška (mala)",kat:"Voće",tip:"komad",uhKomad:12},
+  {ime:"Kivi (mali)",kat:"Voće",tip:"komad",uhKomad:7},
+  {ime:"Šljiva (mala)",kat:"Voće",tip:"komad",uhKomad:5},
+  {ime:"Grožđe (šaka ~80g)",kat:"Voće",tip:"komad",uhKomad:13},
+  {ime:"Jagode (šaka ~100g)",kat:"Voće",tip:"komad",uhKomad:6},
+  {ime:"Mango (srednji)",kat:"Voće",tip:"komad",uhKomad:25},
+  {ime:"Lubenica (kriška 200g)",kat:"Voće",tip:"komad",uhKomad:12},
+  {ime:"Dinja (kriška 150g)",kat:"Voće",tip:"komad",uhKomad:8},
+  {ime:"GF bijeli kruh",kat:"Kruh GF",tip:"kriska",uhKriska:13},
+  {ime:"GF mješani kruh",kat:"Kruh GF",tip:"kriska",uhKriska:12},
+  {ime:"Kukuruzna tortilja",kat:"Kruh GF",tip:"kriska",uhKriska:18},
+  {ime:"GF wrap",kat:"Kruh GF",tip:"kriska",uhKriska:30},
+  {ime:"Rižini kolačić (1 kom)",kat:"Kruh GF",tip:"kriska",uhKriska:7},
+  {ime:"Corn thin kreker (1 kom)",kat:"Kruh GF",tip:"kriska",uhKriska:4},
+  {ime:"Bijela riža (kuhana)",kat:"Žitarice",tip:"gram",uh100:28},
+  {ime:"Bijela riža (sirova)",kat:"Žitarice",tip:"gram",uh100:79},
+  {ime:"Smeđa riža (kuhana)",kat:"Žitarice",tip:"gram",uh100:23},
+  {ime:"GF tjestenina (kuhana)",kat:"Žitarice",tip:"gram",uh100:25},
+  {ime:"Kinoa (kuhana)",kat:"Žitarice",tip:"gram",uh100:21},
+  {ime:"Polenta (kuhana)",kat:"Žitarice",tip:"gram",uh100:10},
+  {ime:"Kukuruzne pahuljice (GF)",kat:"Žitarice",tip:"gram",uh100:83},
+  {ime:"Cornflakes (GF)",kat:"Žitarice",tip:"gram",uh100:80},
+  {ime:"Kokice",kat:"Žitarice",tip:"gram",uh100:72},
+  {ime:"Pomfrit",kat:"Žitarice",tip:"gram",uh100:34},
+  {ime:"Krumpir (kuhani)",kat:"Povrće",tip:"gram",uh100:17},
+  {ime:"Pire krumpir",kat:"Povrće",tip:"gram",uh100:11},
+  {ime:"Slatki krumpir",kat:"Povrće",tip:"gram",uh100:17},
+  {ime:"Kukuruz (zrna)",kat:"Povrće",tip:"gram",uh100:19},
+  {ime:"Rajčica",kat:"Povrće",tip:"gram",uh100:3},
+  {ime:"Krastavci",kat:"Povrće",tip:"gram",uh100:2},
+  {ime:"Paprika",kat:"Povrće",tip:"gram",uh100:5},
+  {ime:"Brokula",kat:"Povrće",tip:"gram",uh100:4},
+  {ime:"Cvjetača",kat:"Povrće",tip:"gram",uh100:4},
+  {ime:"Tikvice",kat:"Povrće",tip:"gram",uh100:2},
+  {ime:"Zelena salata",kat:"Povrće",tip:"gram",uh100:2},
+  {ime:"Mlijeko",kat:"Mliječni",tip:"gram",uh100:5},
+  {ime:"Jogurt (prirodni)",kat:"Mliječni",tip:"gram",uh100:4},
+  {ime:"Jogurt (voćni)",kat:"Mliječni",tip:"gram",uh100:13},
+  {ime:"Sladoled (GF)",kat:"Mliječni",tip:"gram",uh100:20},
+  {ime:"Sir tvrdi",kat:"Mliječni",tip:"gram",uh100:0.5},
+  {ime:"Svježi sir",kat:"Mliječni",tip:"gram",uh100:3},
+  {ime:"Leća (kuhana)",kat:"Mahunarke",tip:"gram",uh100:20},
+  {ime:"Slanutak",kat:"Mahunarke",tip:"gram",uh100:13},
+  {ime:"Grah (kuhani)",kat:"Mahunarke",tip:"gram",uh100:21},
+  {ime:"Piletina",kat:"Meso & Riba",tip:"gram",uh100:0},
+  {ime:"Govedina",kat:"Meso & Riba",tip:"gram",uh100:1},
+  {ime:"Losos",kat:"Meso & Riba",tip:"gram",uh100:0},
+  {ime:"Bakalar",kat:"Meso & Riba",tip:"gram",uh100:0},
+  {ime:"Jaja (1 komad)",kat:"Meso & Riba",tip:"komad",uhKomad:0.4},
+  {ime:"Šunka (GF)",kat:"Meso & Riba",tip:"gram",uh100:0},
+  {ime:"Med",kat:"Slatkiši",tip:"gram",uh100:80},
+  {ime:"Džem",kat:"Slatkiši",tip:"gram",uh100:55},
+  {ime:"Čokolada tamna (GF)",kat:"Slatkiši",tip:"gram",uh100:55},
+  {ime:"Suho voće",kat:"Slatkiši",tip:"gram",uh100:56},
+  {ime:"Puding čokolada (GF)",kat:"Slatkiši",tip:"gram",uh100:21},
+];
+
+let vlastite = lsGet('insulin_vlastite', []);
+let stavke = [], selectedNam = null, selectedKat = 'Žitarice', novaTip = 'gram';
+let currentObrok = 'rucak', bcStream = null, bcActive = false;
+
+function sveNam(){ return [...NAM_DEFAULT, ...vlastite]; }
+function katList(){
+  const b=[...new Set(NAM_DEFAULT.map(n=>n.kat))];
+  vlastite.forEach(n=>{if(!b.includes(n.kat))b.push(n.kat);});
+  return b;
+}
+
+// ── BOLUS ──────────────────────────────────────────────────────────────────
+function round05(v){return Math.round(v*2)/2;}
+function uhSt(st){
+  if(st.tip==='komad') return (st.namirnica.uhKomad||0)*st.kolicina;
+  if(st.tip==='kriska') return (st.namirnica.uhKriska||0)*st.kolicina;
+  return((st.namirnica.uh100||0)*st.kolicina)/100;
+}
+function bolusHrana(uh,uio){return uio>0?uh/uio:0;}
+function bolusKor(guk,ciljni,fio){
+  const d=guk-ciljni; return(fio>0&&d>0)?d/fio:0;
+}
+
+// ── NAVIGACIJA ─────────────────────────────────────────────────────────────
+function goTab(id, el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+  if(id==='postavke') loadParamUI();
+  if(id==='namirnice') renderVlastiteList();
+}
+
+// ── GUK ───────────────────────────────────────────────────────────────────
+function updateGuk(){
+  const v=parseFloat(document.getElementById('guk-inp').value);
+  const badge=document.getElementById('guk-badge');
+  document.getElementById('calc-btn').disabled=isNaN(v)||v<=0;
+  setRezultat(null);
+  if(isNaN(v)||v<=0){badge.innerHTML='';return;}
+  let col,lbl;
+  if(v<4){col='#1d4ed8';lbl='Hipoglikemija!';}
+  else if(v<=9.9){col='#16a34a';lbl='Uredna ✓';}
+  else if(v<=15.9){col='#ea580c';lbl='Blago ↑';}
+  else{col='#dc2626';lbl='Visoka ↑↑';}
+  badge.innerHTML=`<div class="guk-val" style="color:${col}">${v}</div><div class="guk-lbl" style="color:${col}">${lbl}</div>`;
+}
+
+// ── OBROK ──────────────────────────────────────────────────────────────────
+function selectObrok(id,el){
+  currentObrok=id;
+  document.querySelectorAll('.obrok-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  updateUioNote();
+  setRezultat(null);
+}
+function updateUioNote(){
+  document.getElementById('uio-note').textContent=`UIO = ${getUio(currentObrok)} g/jed`;
+}
+
+// ── KALKULATOR ─────────────────────────────────────────────────────────────
+function izracunaj(){
+  const guk=parseFloat(document.getElementById('guk-inp').value);
+  if(isNaN(guk)) return;
+  const totalUH=stavke.reduce((s,st)=>s+uhSt(st),0);
+  const uio=getUio(currentObrok);
+  const fio=parseFloat(param.fio)||5;
+  const ciljni=parseFloat(param.ciljni)||6;
+  const bH=round05(bolusHrana(totalUH,uio));
+  const bK=round05(bolusKor(guk,ciljni,fio));
+  const uk=round05(bH+bK);
+
+  document.getElementById('res-total').textContent=uk;
+  document.getElementById('res-hrana-lbl').textContent=`🍽️ Bolus za hranu (${totalUH.toFixed(1)} g ÷ ${uio})`;
+  document.getElementById('res-hrana-val').textContent=`${bH} jed.`;
+  document.getElementById('res-kor-lbl').textContent=`⚡ Korekcija (${guk}−${ciljni})÷${fio}`;
+  document.getElementById('res-kor-val').textContent=`${bK} jed.`;
+  document.getElementById('res-warn').style.display=guk<4?'block':'none';
+  document.getElementById('res-ok').style.display=(uk===0&&guk>=4)?'block':'none';
+  document.getElementById('result-panel').style.display='block';
+  document.getElementById('result-panel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function setRezultat(v){
+  if(v===null) document.getElementById('result-panel').style.display='none';
+}
+
+// ── NAMIRNICE RENDER ───────────────────────────────────────────────────────
+function renderKategorije(){
+  const scroll=document.getElementById('kat-scroll');
+  const q=document.getElementById('search-inp').value.trim();
+  scroll.style.display=q.length>1?'none':'flex';
+  if(q.length>1) return;
+  scroll.innerHTML='';
+  katList().forEach(k=>{
+    const b=document.createElement('button');
+    b.className='kat-btn'+(k===selectedKat?' active':'');
+    b.textContent=k;
+    b.onclick=()=>{selectedKat=k;selectedNam=null;renderKategorije();renderNamirnice();renderKolPanel();};
+    scroll.appendChild(b);
+  });
+}
+
+function renderNamirnice(){
+  const grid=document.getElementById('nam-grid');
+  const q=document.getElementById('search-inp').value.trim().toLowerCase();
+  document.getElementById('sclear').style.display=q?'block':'none';
+  renderKategorije();
+  const list=q.length>1
+    ?sveNam().filter(n=>n.ime.toLowerCase().includes(q))
+    :sveNam().filter(n=>n.kat===selectedKat);
+  grid.innerHTML='';
+  if(!list.length){grid.innerHTML='<span class="no-res">Nema rezultata.</span>';return;}
+  list.forEach(n=>{
+    const b=document.createElement('button');
+    b.className='nam-btn'+(selectedNam&&selectedNam.ime===n.ime&&selectedNam.kat===n.kat?' active':'');
+    b.textContent=n.ime+(n.vlastita?' ★':'');
+    b.onclick=()=>{selectedNam=n;renderNamirnice();renderKolPanel();};
+    grid.appendChild(b);
+  });
+}
+
+function clearSearch(){document.getElementById('search-inp').value='';renderNamirnice();}
+
+function renderKolPanel(){
+  const p=document.getElementById('kol-panel');
+  if(!selectedNam){p.style.display='none';return;}
+  p.style.display='block';
+  let hint='';
+  if(selectedNam.tip==='gram') hint=`${(selectedNam.uh100||0).toFixed(1)} g UH/100g`;
+  else if(selectedNam.tip==='komad') hint=`${selectedNam.uhKomad} g UH/kom`;
+  else hint=`${selectedNam.uhKriska} g UH/kriški`;
+  document.getElementById('kol-info').innerHTML=`<strong>${selectedNam.ime}</strong> · ${hint}`;
+  const inp=document.getElementById('kol-inp');
+  inp.placeholder=selectedNam.tip==='gram'?'Gramaža (g)':selectedNam.tip==='komad'?'Broj komada':'Broj kriški';
+  inp.step=selectedNam.tip==='gram'?'1':'0.5';
+  inp.value='';
+  document.getElementById('kol-prev').textContent='';
+}
+
+function updateKolPreview(){
+  const v=parseFloat(document.getElementById('kol-inp').value);
+  const p=document.getElementById('kol-prev');
+  if(!selectedNam||isNaN(v)||v<=0){p.textContent='';return;}
+  p.textContent=`= ${uhSt({namirnica:selectedNam,tip:selectedNam.tip,kolicina:v}).toFixed(1)} g UH`;
+}
+
+function dodajStavku(){
+  const v=parseFloat(document.getElementById('kol-inp').value);
+  if(!selectedNam||isNaN(v)||v<=0) return;
+  stavke.push({namirnica:selectedNam,tip:selectedNam.tip,kolicina:v});
+  document.getElementById('kol-inp').value='';
+  document.getElementById('kol-prev').textContent='';
+  setRezultat(null);
+  renderStavke();
+}
+
+function labelSt(st){
+  const u=uhSt(st).toFixed(1);
+  if(st.tip==='komad') return`${st.kolicina} kom · ${u} g UH`;
+  if(st.tip==='kriska') return`${st.kolicina} kriš. · ${u} g UH`;
+  return`${st.kolicina} g · ${u} g UH`;
+}
+
+function renderStavke(){
+  const list=document.getElementById('stavke-list');
+  const ur=document.getElementById('ukupno-row');
+  const cb=document.getElementById('clear-btn');
+  list.innerHTML='';
+  if(!stavke.length){ur.style.display='none';cb.style.display='none';return;}
+  const total=stavke.reduce((s,st)=>s+uhSt(st),0);
+  stavke.forEach((st,i)=>{
+    const d=document.createElement('div');d.className='stavka';
+    d.innerHTML=`<div><div class="stavka-ime">${st.namirnica.ime}</div><div class="stavka-uh">${labelSt(st)}</div></div>
+    <button class="del-btn" onclick="ukloni(${i})">×</button>`;
+    list.appendChild(d);
+  });
+  ur.style.display='flex';cb.style.display='block';
+  document.getElementById('ukupno-val').textContent=total.toFixed(1)+' g';
+}
+
+function ukloni(i){stavke.splice(i,1);setRezultat(null);renderStavke();}
+function clearStavke(){stavke=[];setRezultat(null);renderStavke();}
+
+// ── BARKOD ─────────────────────────────────────────────────────────────────
+function toggleBcPanel(){
+  const p=document.getElementById('bc-panel');
+  p.style.display=p.style.display==='none'?'block':'none';
+}
+
+async function startBcCamera(){
+  const video=document.getElementById('bc-video');
+  const ph=document.getElementById('bc-placeholder');
+  const line=document.getElementById('bc-line');
+  document.getElementById('bc-status').textContent='Pokretanje kamere...';
+  try{
+    bcStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+    video.srcObject=bcStream; await video.play();
+    video.style.display='block'; ph.style.display='none'; line.style.display='block';
+    bcActive=true;
+    document.getElementById('bc-start-btn').textContent='⏹ Zaustavi';
+    document.getElementById('bc-start-btn').onclick=stopBcCamera;
+    document.getElementById('bc-status').textContent='📷 Usmjeri prema barkodu ili upiši broj ručno';
+    // BarcodeDetector
+    if('BarcodeDetector' in window){
+      const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
+      const scan=async()=>{
+        if(!bcActive) return;
+        try{
+          const bc=await det.detect(video);
+          if(bc.length>0){stopBcCamera();fetchBarcode(bc[0].rawValue);return;}
+        }catch{}
+        requestAnimationFrame(scan);
+      };
+      requestAnimationFrame(scan);
+    } else {
+      document.getElementById('bc-status').textContent='📷 Kamera aktivna. Upiši barkod ručno.';
+    }
+  }catch(e){
+    ph.textContent='⚠️ Kamera nije dostupna na ovom uređaju/pregledniku.';
+    document.getElementById('bc-status').textContent='Upiši broj barkoda ručno.';
+  }
+}
+
+function stopBcCamera(){
+  bcActive=false;
+  if(bcStream){bcStream.getTracks().forEach(t=>t.stop());bcStream=null;}
+  document.getElementById('bc-video').style.display='none';
+  document.getElementById('bc-placeholder').style.display='block';
+  document.getElementById('bc-placeholder').textContent='📷 Pritisni "Pokreni kameru"';
+  document.getElementById('bc-line').style.display='none';
+  document.getElementById('bc-start-btn').textContent='📷 Pokreni kameru';
+  document.getElementById('bc-start-btn').onclick=startBcCamera;
+}
+
+function stopBcPanel(){
+  stopBcCamera();
+  document.getElementById('bc-panel').style.display='none';
+  document.getElementById('bc-result').style.display='none';
+  document.getElementById('bc-status').textContent='';
+}
+
+async function fetchBarcode(code){
+  code=String(code).trim();
+  if(!code||code.length<6){document.getElementById('bc-status').textContent='⚠️ Upiši ispravan broj barkoda.';return;}
+  document.getElementById('bc-status').textContent=`🔍 Tražim ${code}...`;
+  document.getElementById('bc-result').style.display='none';
+  try{
+    const r=await fetch(`https://world.openfoodfacts.org/api/v0/product/${code}.json`);
+    const d=await r.json();
+    if(d.status===0||!d.product){document.getElementById('bc-status').textContent='❌ Proizvod nije pronađen.';return;}
+    const p=d.product;
+    const naziv=p.product_name_hr||p.product_name||p.product_name_en||'Nepoznati proizvod';
+    const uh100=p.nutriments?.carbohydrates_100g??null;
+    const uhP=p.nutriments?.carbohydrates??null;
+    const velP=p.serving_size?parseFloat(p.serving_size):null;
+    document.getElementById('bc-status').textContent=`✅ ${naziv}`;
+    showBcResult(naziv,uh100,uhP,velP);
+  }catch{document.getElementById('bc-status').textContent='❌ Greška mreže.';}
+}
+
+function showBcResult(naziv,uh100,uhP,velP){
+  const el=document.getElementById('bc-result');el.style.display='block';
+  let html=`<div class="bc-naziv">📦 ${naziv}</div>`;
+  if(uh100!==null){
+    html+=`<div class="bc-uh-box">
+      <div class="bc-uh-lbl">Na 100 g</div>
+      <div class="bc-uh-val">${parseFloat(uh100).toFixed(1)} g UH</div>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
+        <input id="bc-g-inp" type="number" inputmode="decimal" value="100" min="1" style="width:80px;border:2px solid #bfdbfe;border-radius:8px;padding:5px 8px;font-size:.9rem;font-weight:700;outline:none;"
+          oninput="document.getElementById('bc-g-calc').textContent=((${parseFloat(uh100)}*parseFloat(this.value||0))/100).toFixed(1)"/>
+        <span style="font-size:.75rem;color:#64748b;">g → <strong id="bc-g-calc">${parseFloat(uh100).toFixed(1)}</strong> g UH</span>
+      </div>
+      <button onclick="dodajBcUH((${parseFloat(uh100)}*parseFloat(document.getElementById('bc-g-inp').value||0))/100,'${naziv.replace(/'/g,"\\'")} ('+document.getElementById('bc-g-inp').value+'g)')"
+        style="margin-top:8px;width:100%;background:#1d4ed8;color:#fff;border:none;border-radius:8px;padding:9px;font-size:.82rem;font-weight:800;cursor:pointer;">
+        + Dodaj u obrok
+      </button>
+    </div>`;
+  }
+  if(uhP!==null){
+    html+=`<button onclick="dodajBcUH(${parseFloat(uhP)},'${naziv.replace(/'/g,"\\'")} (1 porcija)')"
+      style="margin-top:6px;width:100%;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:9px;font-size:.82rem;font-weight:800;cursor:pointer;">
+      + Dodaj 1 porciju (${parseFloat(uhP).toFixed(1)} g UH)${velP?` · ${velP}g`:''}
+    </button>`;
+  }
+  if(uh100===null&&uhP===null) html+='<p style="color:#dc2626;font-size:.8rem;">Nema UH podataka.</p>';
+  el.innerHTML=html;
+}
+
+function dodajBcUH(uh,naziv){
+  if(isNaN(uh)||uh<0) return;
+  stavke.push({namirnica:{ime:naziv,tip:'gram',uh100:100},tip:'gram',kolicina:uh});
+  renderStavke(); setRezultat(null); stopBcPanel();
+  toast(`✅ Dodano: ${parseFloat(uh).toFixed(1)} g UH`);
+}
+
+// ── VLASTITE NAMIRNICE ─────────────────────────────────────────────────────
+function renderVlastiteList(){
+  const el=document.getElementById('vlastite-list');
+  if(!vlastite.length){
+    el.innerHTML='<div class="empty-state">🥗<br>Još nema vlastitih namirnica.<br>Dodaj ih gumbom iznad!</div>';return;
+  }
+  el.innerHTML='';
+  vlastite.forEach((n,i)=>{
+    let hint='';
+    if(n.tip==='gram') hint=`${(n.uh100||0).toFixed(1)} g UH/100g`;
+    else if(n.tip==='komad') hint=`${n.uhKomad} g UH/kom`;
+    else hint=`${n.uhKriska} g UH/kriški`;
+    const d=document.createElement('div');d.className='own-card';
+    d.innerHTML=`<div style="flex:1"><div class="own-ime">${n.ime}</div><div class="own-kat">${n.kat} · ${hint}</div></div>
+    <button onclick="obrisiVlastitu(${i})" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">🗑</button>`;
+    el.appendChild(d);
+  });
+}
+
+function obrisiVlastitu(i){
+  if(!confirm(`Obrisati "${vlastite[i].ime}"?`)) return;
+  vlastite.splice(i,1);
+  lsSet('insulin_vlastite',vlastite);
+  renderVlastiteList();
+  renderNamirnice();
+  toast('🗑 Namirnica obrisana');
+}
+
+function openModal(){
+  // Popuni select kategorija
+  const sel=document.getElementById('v-kat');sel.innerHTML='';
+  katList().forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;sel.appendChild(o);});
+  const oOstalo=document.createElement('option');oOstalo.value='Ostalo';oOstalo.textContent='Ostalo';sel.appendChild(oOstalo);
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+
+function selectTip(tip,el){
+  novaTip=tip;
+  document.querySelectorAll('.tip-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');
+  document.getElementById('v-gram-row').style.display=tip==='gram'?'flex':'none';
+  document.getElementById('v-single-row').style.display=tip!=='gram'?'block':'none';
+  document.getElementById('v-note').textContent='';
+}
+
+function updateVNote(){
+  const uh=parseFloat(document.getElementById('v-uh').value);
+  const gr=parseFloat(document.getElementById('v-gram').value);
+  document.getElementById('v-note').textContent=(!isNaN(uh)&&!isNaN(gr)&&gr>0)?`= ${((uh/gr)*100).toFixed(1)} g UH / 100g`:'';
+}
+
+function spremiVlastitu(){
+  const ime=document.getElementById('v-ime').value.trim();
+  if(!ime){alert('Unesite naziv namirnice');return;}
+  const katCustom=document.getElementById('v-kat-custom').value.trim();
+  const kat=katCustom||document.getElementById('v-kat').value;
+  let nova={ime,kat,tip:novaTip,vlastita:true};
+  if(novaTip==='gram'){
+    const uh=parseFloat(document.getElementById('v-uh').value);
+    const gr=parseFloat(document.getElementById('v-gram').value);
+    if(isNaN(uh)||isNaN(gr)||gr<=0){alert('Unesi ispravne vrijednosti');return;}
+    nova.uh100=(uh/gr)*100;
+  }else{
+    const uh=parseFloat(document.getElementById('v-uh2').value);
+    if(isNaN(uh)){alert('Unesi UH vrijednost');return;}
+    if(novaTip==='komad') nova.uhKomad=uh; else nova.uhKriska=uh;
+  }
+  vlastite.push(nova);
+  lsSet('insulin_vlastite',vlastite);
+  ['v-ime','v-uh','v-gram','v-uh2','v-kat-custom'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('v-note').textContent='';
+  closeModal();
+  renderVlastiteList();
+  renderNamirnice();
+  toast(`✅ "${nova.ime}" dodano!`);
+}
+
+// ── TOAST ──────────────────────────────────────────────────────────────────
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+function init(){
+  loadParamUI();
+  renderKategorije();
+  renderNamirnice();
+  renderVlastiteList();
+}
+init();
+</script>
+</body>
+</html>
